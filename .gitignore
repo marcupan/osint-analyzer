@@ -22,8 +22,11 @@ node_modules/
 .next/
 out/
 
-# Docs — private learning notes
+# Docs — private / agent working notes (never in the portfolio repo)
 docs/learning/
+# underscore prefix = local-only docs folder (e.g. _plan, _superpowers)
+docs/_*/
+
 *.uk.md
 
 # OS

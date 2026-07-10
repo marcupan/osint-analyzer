@@ -14,7 +14,6 @@ Upload documents/URLs → extract entities → build knowledge graph → semanti
 
 ## Related Documentation
 
-- [Project plan & next steps](./docs/plan/README.md)
 - [Global roadmap](../../../career-path/core-track/00-roadmap.md) — Phase 2+ (weeks 15-17)
 - [Job search targets](../../../career-path/core-track/04-job-search.md) — CyberHarbor, Everstar, Osavul
 
