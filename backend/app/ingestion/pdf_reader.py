@@ -1,11 +1,21 @@
 """Extracts text from PDF files using pdfplumber."""
 
+import io
+
+import pdfplumber
+
 
 def extract_pdf_text(pdf_bytes: bytes) -> str:
-    """Return full text extracted from a PDF binary.
+    """Return the full text of a PDF, page by page.
 
-    pdfplumber handles multi-column layouts better than PyPDF2.
-    Falls back gracefully on pages with no text layer.
+    Pages with no text layer (scanned images) yield None and contribute nothing —
+    OCR is out of scope. Pages are joined with a blank line so downstream chunking
+    can treat them as paragraph boundaries.
     """
-    # TODO: Task 5
-    raise NotImplementedError
+    pages: list[str] = []
+    with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
+        for page in pdf.pages:
+            text = page.extract_text()
+            if text:
+                pages.append(text)
+    return "\n\n".join(pages)

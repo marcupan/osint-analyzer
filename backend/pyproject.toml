@@ -51,6 +51,7 @@ dev = [
     "mypy>=1.13.0",
     "types-beautifulsoup4",
     "types-networkx",
+    "fpdf2>=2.8.0",  # dev-only: generate PDF fixtures for pdf_reader tests
 ]
 
 [build-system]
