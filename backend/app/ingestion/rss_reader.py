@@ -17,10 +17,12 @@ async def fetch_rss_feed(
     feedparser. Each entry becomes an independent Document so entities can be
     attributed to individual articles.
     """
+
     ensure_http_url(feed_url)
 
     owns_client = client is None
     client = client or default_client()
+
     try:
         response = await client.get(feed_url)
         response.raise_for_status()
@@ -30,6 +32,7 @@ async def fetch_rss_feed(
 
     feed = feedparser.parse(response.text)
     documents: list[Document] = []
+
     for entry in feed.entries:
         raw = entry.get("summary") or entry.get("description") or ""
         content = html_to_text(raw)  # RSS descriptions often carry HTML markup
@@ -41,4 +44,5 @@ async def fetch_rss_feed(
                 raw_content=content,
             )
         )
+
     return documents
