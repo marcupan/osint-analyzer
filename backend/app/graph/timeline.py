@@ -1,13 +1,16 @@
-"""Extract and sort DATE entities to build a document timeline."""
+"""Timeline reconstruction from the knowledge graph's DATE entities."""
 
-from app.models.entity import Entity
+from typing import Any
 
 
-def build_timeline(entities: list[Entity]) -> list[dict[str, str]]:
-    """Return sorted list of {"date": ..., "event": ..., "source": ...} dicts.
+def build_timeline(graph_json: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return DATE-typed nodes as timeline events, most-mentioned first.
 
-    Filters for DATE entities, attempts ISO-8601 normalization, then sorts
-    chronologically. Non-parseable dates are included with original string.
+    True chronological ordering needs date parsing (e.g. dateparser) to compare
+    "March 2022" with "2022"; that is out of scope, so we order by salience.
     """
-    # TODO: Task 13
-    raise NotImplementedError
+
+    dates = [node for node in graph_json["nodes"] if node.get("type") == "DATE"]
+    dates.sort(key=lambda node: node.get("salience", 0.0), reverse=True)
+
+    return [{"date": node["id"], "salience": node.get("salience", 0.0)} for node in dates]

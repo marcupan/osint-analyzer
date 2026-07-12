@@ -9,7 +9,7 @@ from app.models.document import Document, SourceType
 
 
 async def fetch_rss_feed(
-        feed_url: str, *, client: httpx.AsyncClient | None = None
+    feed_url: str, *, client: httpx.AsyncClient | None = None
 ) -> list[Document]:
     """Fetch an RSS/Atom feed and return one Document per entry.
 
