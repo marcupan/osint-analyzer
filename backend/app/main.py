@@ -1,12 +1,28 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import graph, ingest, reports, search
+from app.ingestion._http import default_client
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Open one pooled HTTP client for the whole app; close it on shutdown."""
+    app.state.http_client = default_client()
+    try:
+        yield
+    finally:
+        await app.state.http_client.aclose()
+
 
 app = FastAPI(
     title="OSINT Analyzer",
     description="Multi-source OSINT ingestion, entity extraction, and AI analysis",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(

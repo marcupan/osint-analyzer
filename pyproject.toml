@@ -1,0 +1,11 @@
+[project]
+name = "04-project-osint-analyzer"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "fastapi>=0.139.0",
+    "feedparser>=6.0.12",
+    "httpx>=0.28.1",
+    "pydantic>=2.13.4",
+]

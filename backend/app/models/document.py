@@ -42,8 +42,15 @@ class IngestRequest(BaseModel):
     title: str = ""
 
 
-class IngestResponse(BaseModel):
+class IngestedDoc(BaseModel):
+    """Per-document result of an ingestion (one source can yield many, e.g. RSS)."""
+
     document_id: UUID
     title: str
     chunk_count: int
+
+
+class IngestResponse(BaseModel):
     source_type: SourceType
+    documents: list[IngestedDoc]
+    total_chunks: int

@@ -3,12 +3,13 @@
 import feedparser
 import httpx
 
+from app.ingestion._html import html_to_text
 from app.ingestion._http import default_client, ensure_http_url
 from app.models.document import Document, SourceType
 
 
 async def fetch_rss_feed(
-    feed_url: str, *, client: httpx.AsyncClient | None = None
+        feed_url: str, *, client: httpx.AsyncClient | None = None
 ) -> list[Document]:
     """Fetch an RSS/Atom feed and return one Document per entry.
 
@@ -30,7 +31,8 @@ async def fetch_rss_feed(
     feed = feedparser.parse(response.text)
     documents: list[Document] = []
     for entry in feed.entries:
-        content = entry.get("summary") or entry.get("description") or ""
+        raw = entry.get("summary") or entry.get("description") or ""
+        content = html_to_text(raw)  # RSS descriptions often carry HTML markup
         documents.append(
             Document(
                 source_type=SourceType.RSS,
