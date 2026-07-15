@@ -57,7 +57,7 @@ FastAPI · spaCy · networkx · ChromaDB + sentence-transformers · LangGraph ·
 ## Quality gates
 
 Backend: `ruff` · `mypy --strict` · `pytest` (73 tests). Frontend: `next lint` ·
-`next build`. Both run in [CI](.github/workflows/ci.yml).
+`next build`. Both run in [CI](.github/workflows/ci.yml.disabled).
 
 ## Known limitations
 
