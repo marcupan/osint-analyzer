@@ -2,29 +2,29 @@
 
 from uuid import UUID
 
+from spacy.tokens import Doc
+
 from app.extraction._nlp import get_nlp, normalize
 from app.models.entity import Entity, Relation
 
 
-def extract_relations(
-    text: str,
-    entities: list[Entity],
-    document_id: UUID,
-) -> list[Relation]:
-    """Link entities that co-occur in the same sentence.
+def extract_relations(text: str, entities: list[Entity], document_id: UUID) -> list[Relation]:
+    """Link entities that co-occur in the same sentence (parses `text`)."""
 
-    Reparses the text for precise sentence boundaries, then pairs the entities
-    present in each sentence. `co_occurs` is symmetric — the source/target order
-    is just the order entities appear in the sentence.
+    return relations_from_doc(get_nlp()(text), entities, document_id)
+
+
+def relations_from_doc(doc: Doc, entities: list[Entity], document_id: UUID) -> list[Relation]:
+    """Pair entities that co-occur in a sentence, from an already-parsed Doc.
+
+    `co_occurs` is symmetric — the source/target order is just the order entities
+    appear in the sentence.
     """
 
     if len(entities) < 2:
         return []
 
     by_norm = {e.normalized: e for e in entities}
-    nlp = get_nlp()
-    doc = nlp(text)
-
     relations: list[Relation] = []
 
     for sent in doc.sents:
@@ -38,7 +38,7 @@ def extract_relations(
                 present.append(by_norm[key])
 
         for i, source in enumerate(present):
-            for target in present[i + 1 :]:
+            for target in present[i + 1:]:
                 relations.append(
                     Relation(
                         document_id=document_id,

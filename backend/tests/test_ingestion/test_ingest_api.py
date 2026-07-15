@@ -5,8 +5,10 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.deps import get_http_client
+from app.api.deps import get_http_client, get_knowledge_graph, get_vector_store
+from app.graph.knowledge_graph import KnowledgeGraph
 from app.main import app
+from app.search.vector_store import SearchHit
 
 Handler = Callable[[httpx.Request], httpx.Response]
 
@@ -15,6 +17,31 @@ _RSS_TWO = """<?xml version="1.0"?>
 <item><title>One</title><link>https://ex.com/1</link><description>Body one.</description></item>
 <item><title>Two</title><link>https://ex.com/2</link><description>Body two.</description></item>
 </channel></rss>"""
+
+
+class RecordingVectorStore:
+    """VectorStore Protocol impl that records adds — no embedding model, no disk."""
+
+    def __init__(self) -> None:
+        self.ids: list[str] = []
+
+    def add(self, ids: list[str], documents: list[str], metadatas: list[dict[str, str]]) -> None:
+        self.ids.extend(ids)
+
+    def query(self, text: str, top_k: int = 5) -> list[SearchHit]:
+        return []
+
+
+@pytest.fixture(autouse=True)
+def pipeline_deps() -> Iterator[tuple[KnowledgeGraph, RecordingVectorStore]]:
+    """Give every ingest test a fresh graph + fake store (no shared state, no model)."""
+    graph = KnowledgeGraph()
+    store = RecordingVectorStore()
+    app.dependency_overrides[get_vector_store] = lambda: store
+    app.dependency_overrides[get_knowledge_graph] = lambda: graph
+    yield graph, store
+    app.dependency_overrides.pop(get_vector_store, None)
+    app.dependency_overrides.pop(get_knowledge_graph, None)
 
 
 @pytest.fixture
@@ -29,7 +56,7 @@ def make_client() -> Iterator[Callable[[Handler], TestClient]]:
         return TestClient(app)
 
     yield _make
-    app.dependency_overrides.clear()
+    app.dependency_overrides.pop(get_http_client, None)
     for async_client in created:
         asyncio.run(async_client.aclose())
 
@@ -63,6 +90,26 @@ def test_ingest_text(make_client: Callable[[Handler], TestClient]) -> None:
     data = resp.json()
     assert data["documents"][0]["title"] == "Note"
     assert data["total_chunks"] >= 1
+
+
+def test_ingest_text_populates_graph_and_store(
+    make_client: Callable[[Handler], TestClient],
+    pipeline_deps: tuple[KnowledgeGraph, RecordingVectorStore],
+) -> None:
+    graph, store = pipeline_deps
+    client = make_client(_ok(""))
+    resp = client.post(
+        "/api/v1/ingest/",
+        json={
+            "source_type": "text",
+            "source": "NATO deployed forces in Poland. Ukraine resisted.",
+            "title": "brief",
+        },
+    )
+    assert resp.status_code == 200
+    assert resp.json()["documents"][0]["entity_count"] >= 1
+    assert graph.to_json()["nodes"]  # entities landed in the graph
+    assert store.ids  # chunks were embedded
 
 
 def test_ingest_rss_returns_multiple_documents(

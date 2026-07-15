@@ -48,6 +48,7 @@ class IngestedDoc(BaseModel):
     document_id: UUID
     title: str
     chunk_count: int
+    entity_count: int
 
 
 class IngestResponse(BaseModel):

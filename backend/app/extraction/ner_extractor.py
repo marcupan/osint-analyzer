@@ -3,6 +3,8 @@
 from collections import Counter
 from uuid import UUID
 
+from spacy.tokens import Doc
+
 from app.extraction._nlp import get_nlp, normalize
 from app.models.entity import Entity, EntityType
 
@@ -18,15 +20,18 @@ _SPACY_TYPE_MAP = {
 
 
 def extract_entities(text: str, document_id: UUID) -> list[Entity]:
-    """Run spaCy NER and return deduplicated, salience-scored entities.
+    """Run spaCy NER on text and return deduplicated, salience-scored entities."""
 
-    Salience is the entity's share of all mentions in the document, so a name
-    repeated often outranks an incidental one. Entities are deduplicated by
-    normalized form within this document; cross-document merging is the graph's job.
+    return entities_from_doc(get_nlp()(text), document_id)
+
+
+def entities_from_doc(doc: Doc, document_id: UUID) -> list[Entity]:
+    """Extract entities from an already-parsed Doc.
+
+    Split from `extract_entities` so `analyze` can reuse a single parse for both
+    entities and relations. Salience is the entity's share of all mentions in the
+    document; entities are deduplicated by normalized form within this document.
     """
-
-    nlp = get_nlp()
-    doc = nlp(text)
 
     counts: Counter[str] = Counter(normalize(ent.text) for ent in doc.ents)
     total = sum(counts.values()) or 1

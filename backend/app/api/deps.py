@@ -3,6 +3,7 @@
 import httpx
 from fastapi import Request
 
+from app.graph.knowledge_graph import KnowledgeGraph, knowledge_graph
 from app.search.vector_store import VectorStore, default_vector_store
 
 
@@ -25,3 +26,12 @@ def get_vector_store() -> VectorStore:
     """
 
     return default_vector_store()
+
+
+def get_knowledge_graph() -> KnowledgeGraph:
+    """Return the app's knowledge-graph singleton.
+
+    Injected so tests can override it with a fresh graph — no shared state.
+    """
+
+    return knowledge_graph

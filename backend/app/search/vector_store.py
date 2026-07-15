@@ -29,7 +29,7 @@ class VectorStore(Protocol):
     """The seam: any store with add + query can back semantic search."""
 
     def add(
-            self, ids: list[str], documents: list[str], metadatas: list[dict[str, str]]
+        self, ids: list[str], documents: list[str], metadatas: list[dict[str, str]]
     ) -> None: ...
 
     def query(self, text: str, top_k: int = 5) -> list[SearchHit]: ...

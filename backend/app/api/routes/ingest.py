@@ -2,34 +2,23 @@ from typing import Annotated
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 
-from app.api.deps import get_http_client
-from app.core.config import settings
+from app.api.deps import get_http_client, get_knowledge_graph, get_vector_store
+from app.graph.knowledge_graph import KnowledgeGraph
 from app.ingestion.pdf_reader import extract_pdf_text
 from app.ingestion.rss_reader import fetch_rss_feed
-from app.ingestion.text_cleaner import chunk_text, clean_text
 from app.ingestion.url_scraper import scrape_url
-from app.models.document import (
-    Document,
-    IngestedDoc,
-    IngestRequest,
-    IngestResponse,
-    SourceType,
-)
+from app.models.document import Document, IngestRequest, IngestResponse, SourceType
+from app.pipeline import process_document
+from app.search.vector_store import VectorStore
 
 router = APIRouter()
 
-# Pooled HTTP client, injected so tests can swap in a MockTransport client.
+# Injected dependencies — tests swap these for fakes (mock client, fresh graph, fake store).
 HttpClient = Annotated[httpx.AsyncClient, Depends(get_http_client)]
-
-
-def _process_document(doc: Document) -> IngestedDoc:
-    """Clean and chunk one document. Persistence (embed + graph) lands in slice 7."""
-
-    cleaned = clean_text(doc.raw_content)
-    chunks = chunk_text(cleaned, settings.chunk_size, settings.chunk_overlap)
-
-    return IngestedDoc(document_id=doc.id, title=doc.title, chunk_count=len(chunks))
+Graph = Annotated[KnowledgeGraph, Depends(get_knowledge_graph)]
+Store = Annotated[VectorStore, Depends(get_vector_store)]
 
 
 async def _collect_documents(request: IngestRequest, client: httpx.AsyncClient) -> list[Document]:
@@ -72,8 +61,16 @@ async def _collect_documents(request: IngestRequest, client: httpx.AsyncClient) 
     raise HTTPException(status_code=422, detail="Use /ingest/pdf for PDF uploads")
 
 
-def _respond(source_type: SourceType, documents: list[Document]) -> IngestResponse:
-    ingested = [_process_document(doc) for doc in documents]
+async def _process_all(
+        source_type: SourceType,
+        documents: list[Document],
+        graph: KnowledgeGraph,
+        store: VectorStore,
+) -> IngestResponse:
+    # NER + embedding are sync and CPU-bound → run off the event loop so ingest of
+    # one document doesn't stall other requests.
+    ingested = [await run_in_threadpool(process_document, doc, graph, store) for doc in documents]
+
     return IngestResponse(
         source_type=source_type,
         documents=ingested,
@@ -82,14 +79,16 @@ def _respond(source_type: SourceType, documents: list[Document]) -> IngestRespon
 
 
 @router.post("/", response_model=IngestResponse)
-async def ingest_source(request: IngestRequest, client: HttpClient) -> IngestResponse:
+async def ingest_source(
+        request: IngestRequest, client: HttpClient, graph: Graph, store: Store
+) -> IngestResponse:
     documents = await _collect_documents(request, client)
 
-    return _respond(request.source_type, documents)
+    return await _process_all(request.source_type, documents, graph, store)
 
 
 @router.post("/pdf", response_model=IngestResponse)
-async def ingest_pdf(file: UploadFile) -> IngestResponse:
+async def ingest_pdf(file: UploadFile, graph: Graph, store: Store) -> IngestResponse:
     pdf_bytes = await file.read()
     text = extract_pdf_text(pdf_bytes)
     doc = Document(
@@ -99,4 +98,4 @@ async def ingest_pdf(file: UploadFile) -> IngestResponse:
         raw_content=text,
     )
 
-    return _respond(SourceType.PDF, [doc])
+    return await _process_all(SourceType.PDF, [doc], graph, store)
