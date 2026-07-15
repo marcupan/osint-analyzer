@@ -3,6 +3,7 @@
 import httpx
 from fastapi import Request
 
+from app.analysis.llm import ReportLLM, default_report_llm
 from app.graph.knowledge_graph import KnowledgeGraph, knowledge_graph
 from app.search.vector_store import VectorStore, default_vector_store
 
@@ -35,3 +36,12 @@ def get_knowledge_graph() -> KnowledgeGraph:
     """
 
     return knowledge_graph
+
+
+def get_report_llm() -> ReportLLM:
+    """Return the report LLM (OpenAI when a key is set, else the offline stub).
+
+    Injected so tests can override it with the stub — no network, deterministic.
+    """
+
+    return default_report_llm()

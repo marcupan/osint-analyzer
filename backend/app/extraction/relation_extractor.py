@@ -38,7 +38,7 @@ def relations_from_doc(doc: Doc, entities: list[Entity], document_id: UUID) -> l
                 present.append(by_norm[key])
 
         for i, source in enumerate(present):
-            for target in present[i + 1:]:
+            for target in present[i + 1 :]:
                 relations.append(
                     Relation(
                         document_id=document_id,

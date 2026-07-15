@@ -62,10 +62,10 @@ async def _collect_documents(request: IngestRequest, client: httpx.AsyncClient) 
 
 
 async def _process_all(
-        source_type: SourceType,
-        documents: list[Document],
-        graph: KnowledgeGraph,
-        store: VectorStore,
+    source_type: SourceType,
+    documents: list[Document],
+    graph: KnowledgeGraph,
+    store: VectorStore,
 ) -> IngestResponse:
     # NER + embedding are sync and CPU-bound → run off the event loop so ingest of
     # one document doesn't stall other requests.
@@ -80,7 +80,7 @@ async def _process_all(
 
 @router.post("/", response_model=IngestResponse)
 async def ingest_source(
-        request: IngestRequest, client: HttpClient, graph: Graph, store: Store
+    request: IngestRequest, client: HttpClient, graph: Graph, store: Store
 ) -> IngestResponse:
     documents = await _collect_documents(request, client)
 
