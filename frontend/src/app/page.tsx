@@ -152,6 +152,21 @@ export default function Home() {
                 <section className="space-y-3 rounded border border-slate-800 bg-slate-900/50 p-4">
                     <h2 className={label}>Report</h2>
                     <p className="text-slate-200">{report.summary}</p>
+                    {report.key_entities.length > 0 && (
+                        <div>
+                            <p className="mb-1 text-xs uppercase text-slate-500">Key entities</p>
+                            <div className="flex flex-wrap gap-1">
+                                {report.key_entities.map((e, i) => (
+                                    <span
+                                        key={`${i}:${e}`}
+                                        className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300"
+                                    >
+                                        {e}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                     {report.citations.length > 0 && (
                         <div>
                             <p className="mb-1 text-xs uppercase text-slate-500">Citations</p>

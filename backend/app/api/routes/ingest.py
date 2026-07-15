@@ -90,7 +90,10 @@ async def ingest_source(
 @router.post("/pdf", response_model=IngestResponse)
 async def ingest_pdf(file: UploadFile, graph: Graph, store: Store) -> IngestResponse:
     pdf_bytes = await file.read()
-    text = extract_pdf_text(pdf_bytes)
+    try:
+        text = await run_in_threadpool(extract_pdf_text, pdf_bytes)
+    except Exception as exc:  # not a valid PDF → client error, not a 500
+        raise HTTPException(status_code=400, detail=f"Could not read PDF: {exc}") from exc
     doc = Document(
         source_type=SourceType.PDF,
         source_uri=file.filename or "upload.pdf",

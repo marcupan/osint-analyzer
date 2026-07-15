@@ -16,6 +16,7 @@ async def scrape_url(url: str, *, client: httpx.AsyncClient | None = None) -> tu
     style, and navigation noise first. Only http/https is allowed (SSRF guard).
     Pass `client` to reuse a pooled AsyncClient; otherwise a throwaway is used.
     """
+
     ensure_http_url(url)
 
     owns_client = client is None
@@ -34,4 +35,5 @@ async def scrape_url(url: str, *, client: httpx.AsyncClient | None = None) -> tu
     title_tag = soup.title
     title = (title_tag.get_text(strip=True) if title_tag else "") or url
     text = soup.get_text(separator=" ", strip=True)
+
     return title, text

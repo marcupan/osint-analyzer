@@ -15,11 +15,13 @@ _SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?])\s+|\n+")
 def clean_text(raw: str) -> str:
     """Normalize raw source text: drop control chars, collapse whitespace,
     keep paragraph breaks intact."""
+
     text = _CONTROL_CHARS.sub("", raw)
     text = re.sub(r"\r\n?", "\n", text)  # CRLF / lone CR → LF
     text = re.sub(r"[ \t]+", " ", text)  # collapse spaces & tabs to one space
     text = re.sub(r" *\n *", "\n", text)  # trim spaces hugging line breaks
     text = re.sub(r"\n{3,}", "\n\n", text)  # collapse blank-line runs to one blank
+
     return text.strip()
 
 
@@ -30,6 +32,7 @@ def chunk_text(text: str, chunk_size: int = 1000, overlap: int = 200) -> list[st
     trailing sentences up to `overlap` chars so context spans the boundary. A
     single sentence longer than `chunk_size` falls back to a hard char split.
     """
+
     sentences = _split_sentences(text)
     chunks: list[str] = []
     current: list[str] = []

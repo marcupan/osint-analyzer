@@ -3,6 +3,10 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field
 
+# Bound on how many sources a single report may retrieve — keeps the request
+# cheap and prevents a client from asking for an unbounded top_k.
+MAX_SOURCES = 50
+
 
 class Citation(BaseModel):
     document_id: str  # str: comes from vector-store metadata, not an internal UUID
@@ -33,5 +37,4 @@ class AnalysisReport(BaseModel):
 
 class ReportRequest(BaseModel):
     query: str
-    document_ids: list[UUID] | None = None  # None = search all documents
-    max_sources: int = 5
+    max_sources: int = Field(default=5, ge=1, le=MAX_SOURCES)

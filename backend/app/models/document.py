@@ -12,17 +12,6 @@ class SourceType(StrEnum):
     RSS = "rss"
 
 
-class DocumentChunk(BaseModel):
-    """Single text chunk produced by the ingestion pipeline."""
-
-    id: UUID = Field(default_factory=uuid4)
-    document_id: UUID
-    content: str
-    chunk_index: int
-    # Populated after embedding
-    embedding_id: str | None = None
-
-
 class Document(BaseModel):
     """Ingested source document before chunking."""
 
