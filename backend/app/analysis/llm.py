@@ -51,8 +51,8 @@ class OpenAIReportLLM:
 
 def default_report_llm() -> ReportLLM:
     """OpenAI when a key is configured; otherwise the offline stub."""
-    
+
     if settings.openai_api_key:
         return OpenAIReportLLM()
-    
+
     return StubReportLLM()
