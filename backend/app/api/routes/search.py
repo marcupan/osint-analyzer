@@ -1,22 +1,17 @@
-from fastapi import APIRouter
-from pydantic import BaseModel
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+
+from app.api.deps import get_vector_store
+from app.models.search import SearchRequest, SearchResult
+from app.search.semantic_search import search
+from app.search.vector_store import VectorStore
 
 router = APIRouter()
 
-
-class SearchRequest(BaseModel):
-    query: str
-    top_k: int = 5
-
-
-class SearchResult(BaseModel):
-    document_id: str
-    source_uri: str
-    excerpt: str
-    score: float
+Store = Annotated[VectorStore, Depends(get_vector_store)]
 
 
 @router.post("/", response_model=list[SearchResult])
-async def semantic_search(request: SearchRequest) -> list[SearchResult]:
-    # TODO: Task 15-17 — implement vector search
-    raise NotImplementedError
+async def semantic_search(request: SearchRequest, store: Store) -> list[SearchResult]:
+    return search(request.query, request.top_k, store)

@@ -3,6 +3,8 @@
 import httpx
 from fastapi import Request
 
+from app.search.vector_store import VectorStore, default_vector_store
+
 
 def get_http_client(request: Request) -> httpx.AsyncClient:
     """Return the pooled AsyncClient created in the app lifespan.
@@ -10,5 +12,16 @@ def get_http_client(request: Request) -> httpx.AsyncClient:
     Injecting it (rather than creating one per request) reuses the connection
     pool and lets tests override it with a MockTransport client.
     """
+
     client: httpx.AsyncClient = request.app.state.http_client
+
     return client
+
+
+def get_vector_store() -> VectorStore:
+    """Return the app's vector store (a lazy ChromaDB singleton).
+
+    Injected so tests can override it with a fake store — no model or disk.
+    """
+
+    return default_vector_store()
