@@ -1,0 +1,32 @@
+[
+  {
+    "title": "Arcbridge–Halcyon loitering-munition contract",
+    "source_uri": "osint-fixture://doc-1-arcbridge-contract",
+    "content": "On 14 March 2026, Arcbridge Defense Systems announced a $42 million contract with Task Force Halcyon to supply the Kestrel-VI loitering munition system. Under the agreement, delivery of the first batch of 300 units is scheduled for September 2026, with training for Task Force Halcyon operators beginning in July 2026 at the Veyra Proving Ground. Arcbridge spokesperson Marcus Reyes said the contract includes an option for a follow-on order of up to 900 additional units through 2028 if the initial deployment meets performance benchmarks. Task Force Halcyon has not previously operated loitering munitions at this scale, and analysts note the training timeline is unusually compressed for a system of this complexity."
+  },
+  {
+    "title": "MV Solen Pathfinder AIS gap near Port of Veyra",
+    "source_uri": "osint-fixture://doc-2-solen-pathfinder-ais-gap",
+    "content": "Satellite tracking on 2 April 2026 placed the cargo vessel MV Solen Pathfinder, operated by Kestrel Maritime Group, approximately 40 nautical miles off the Port of Veyra. The vessel's AIS transponder was disabled for eleven hours starting at 03:15 local time, a pattern inconsistent with its declared route between Northbay and Veyra. When the transponder resumed broadcasting, the vessel's draft had changed by roughly 1.2 meters, suggesting a cargo transfer took place during the gap. Open-source analysts assess with low-to-medium confidence that the vessel was transferring components consistent with the Kestrel-VI program, given Kestrel Maritime Group's prior charter history with Arcbridge Defense Systems logistics contracts."
+  },
+  {
+    "title": "Elena Voss named CTO of Solen Robotics",
+    "source_uri": "osint-fixture://doc-3-voss-cto-appointment",
+    "content": "Solen Robotics named Elena Voss as Chief Technology Officer effective 1 May 2026, the company confirmed in a statement. Voss previously led the autonomous-systems division at Arcbridge Defense Systems for six years, where she oversaw navigation-software development for the Kestrel product line before departing in early 2026. Her appointment follows the departure of former Solen Robotics CTO Daniel Okafor, who left in March 2026 and is reportedly in talks with a rival maritime-robotics firm. Industry observers read Voss's hire as a signal that Solen Robotics intends to compete more directly with Arcbridge in autonomous logistics rather than remaining a components supplier."
+  },
+  {
+    "title": "Intrusion attempt against Draymoor Naval Base logistics network",
+    "source_uri": "osint-fixture://doc-4-draymoor-intrusion",
+    "content": "On 19 April 2026, the network security team at Draymoor Naval Base detected and contained an intrusion attempt attributed with medium confidence to the group GreyTide, a threat cluster previously linked to reconnaissance activity against regional defense-logistics providers. The intrusion targeted logistics scheduling systems rather than classified networks, and investigators found evidence the attackers were mapping shipment schedules rather than attempting data destruction. No operational data was confirmed exfiltrated, and Draymoor's classified enclave was never reachable from the compromised segment. Base officials said scheduling systems were isolated within four hours of detection and a forensic review was ongoing as of the report date."
+  },
+  {
+    "title": "Satellite imagery shows expansion at Northbay Logistics Hub",
+    "source_uri": "osint-fixture://doc-5-northbay-imagery",
+    "content": "Commercial satellite imagery dated 27 April 2026 shows continued construction at the Northbay Logistics Hub, with two new hangar-sized structures completed since the previous pass on 3 March 2026. Vehicle density in the eastern storage yard has roughly doubled over the same period, and a new perimeter road connects the yard directly to the hub's rail spur. Analysts assess the expansion is consistent with growing storage capacity for the Kestrel-VI program, noting that Northbay has handled Arcbridge-linked shipments in at least two prior open-source-documented instances. No unusual security posture (fencing, guard positions) was visible in the imagery beyond the existing perimeter."
+  },
+  {
+    "title": "Arcbridge unveils Aegis Bramble counter-drone system at Veyra Defense Expo",
+    "source_uri": "osint-fixture://doc-6-aegis-bramble-launch",
+    "content": "At the Veyra Defense Expo on 9 May 2026, Arcbridge Defense Systems unveiled the Aegis Bramble counter-drone system, a short-range interceptor designed to neutralize small quadcopter-class threats without the fragmentation risk of kinetic interceptors. Company representatives said initial deliveries would begin in Q1 2027, with Task Force Halcyon listed as the launch customer alongside the existing Kestrel-VI order. Aegis Bramble uses a net-and-tether capture mechanism rather than an explosive warhead, which Arcbridge engineers said was chosen specifically for use near the kind of logistics infrastructure the company has been supplying under the Halcyon contract. Pricing was not disclosed at the expo."
+  }
+]

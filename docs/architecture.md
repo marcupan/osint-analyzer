@@ -46,3 +46,11 @@ Recorded as [ADRs](adr/):
 2. [LangGraph for the analysis agent](adr/0002-langgraph-analysis-agent.md)
 3. [spaCy NER + co-occurrence graph](adr/0003-spacy-cooccurrence-graph.md)
 4. [Grounded citations + LLM seam](adr/0004-grounded-citations-llm-seam.md)
+
+## Where this architecture is headed
+
+The layout above is single-process, single-tenant, and has no auth layer — deliberate
+for an MVP, but worth being explicit about. See
+[architecture-evolution.md](architecture-evolution.md) for what breaks first (with file
+and line references) under 10× throughput, multi-tenancy, and a SOC2-track enterprise
+customer, plus the concrete migration path and trade-offs for each.

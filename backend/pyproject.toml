@@ -52,6 +52,11 @@ dev = [
     "types-beautifulsoup4",
     "types-networkx",
     "fpdf2>=2.8.0",  # dev-only: generate PDF fixtures for pdf_reader tests
+    # RAGAS eval harness (scripts/eval_ragas.py) — not a runtime dependency, dev-only.
+    # Upper-bounded: the harness uses ragas' classic batch evaluate() API, which is
+    # deprecated as of 0.4.x in favor of ragas.metrics.collections + @experiment; pin
+    # below the next major so an upgrade doesn't silently remove the entry point.
+    "ragas>=0.4.3,<0.5.0",
 ]
 
 [build-system]

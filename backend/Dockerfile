@@ -20,4 +20,9 @@ RUN useradd --create-home appuser && chown -R appuser /app
 USER appuser
 
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# `sh -c` so $PORT (Cloud Run / Railway / Fly all inject this) is honoured at container
+# start, falling back to 8000 for plain `docker run` / docker-compose use. `exec` replaces
+# the shell with uvicorn (PID 1) so it receives SIGTERM directly from `docker stop` —
+# without it, bare shell-form CMD leaves /bin/sh as PID 1 and uvicorn never sees the
+# signal, so shutdown only happens via SIGKILL after the grace period.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
