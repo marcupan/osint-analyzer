@@ -12,8 +12,8 @@ RUN pip install --no-cache-dir uv
 # Install prod deps only (not the `[dev]` extra).
 COPY pyproject.toml ./
 COPY app ./app
-RUN uv pip install --system --no-cache "." \
-    && python -m spacy download en_core_web_sm
+# en_core_web_sm comes from [tool.uv.sources] in pyproject.toml.
+RUN uv pip install --system --no-cache "."
 
 # Run as a non-root user.
 RUN useradd --create-home appuser && chown -R appuser /app

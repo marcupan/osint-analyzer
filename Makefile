@@ -1,8 +1,7 @@
 .PHONY: dev test lint type-check install
 
 install:
-	cd backend && uv pip install -e ".[dev]"
-	cd backend && python -m spacy download en_core_web_sm
+	cd backend && uv sync --extra dev
 
 dev:
 	cd backend && uvicorn app.main:app --reload --port 8000

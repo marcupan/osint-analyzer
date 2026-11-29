@@ -22,7 +22,10 @@ dependencies = [
 
     # NLP & entity extraction
     "spacy>=3.7.0",           # NER, dependency parsing
-    # Run after install: python -m spacy download en_core_web_sm
+    # Declared as a locked dependency (source in [tool.uv.sources]) instead of a
+    # post-install `spacy download`: otherwise every `uv sync` removes the model
+    # as an untracked package and NER tests fail on a fresh checkout.
+    "en-core-web-sm",
 
     # Knowledge graph
     "networkx>=3.3.0",        # in-memory graph; no infra required
@@ -56,8 +59,14 @@ dev = [
     # Upper-bounded: the harness uses ragas' classic batch evaluate() API, which is
     # deprecated as of 0.4.x in favor of ragas.metrics.collections + @experiment; pin
     # below the next major so an upgrade doesn't silently remove the entry point.
-    "ragas>=0.4.3,<0.5.0",
+    # Floor 0.4.4: 0.4.3 hard-imports langchain_community.chat_models.vertexai,
+    # which langchain-community 0.4.x removed; 0.4.4 guards it behind a fallback.
+    "ragas>=0.4.4,<0.5.0",
 ]
+
+[tool.uv.sources]
+# spaCy models are not on PyPI; pin the exact release wheel (hash goes into uv.lock).
+en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
 
 [build-system]
 requires = ["hatchling"]

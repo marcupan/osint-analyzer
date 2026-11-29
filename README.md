@@ -42,8 +42,7 @@ for each.
 ```bash
 # backend  →  http://localhost:8000/docs
 cd backend
-uv venv --python 3.12 && uv pip install -e ".[dev]"
-uv run python -m spacy download en_core_web_sm
+uv sync --extra dev   # Python 3.12 + locked deps, spaCy model included
 uv run uvicorn app.main:app --reload
 
 # frontend →  http://localhost:3000
