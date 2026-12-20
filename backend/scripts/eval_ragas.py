@@ -27,7 +27,8 @@ What it does
 4. Assembles a ragas v1-schema dataset: `question` / `contexts` / `answer` /
    `ground_truth`.
 5. Runs `faithfulness`, `answer_relevancy`, `context_precision`, `context_recall`.
-6. Prints a markdown results table and writes it to `docs/evaluation.md`.
+6. Prints a markdown results table and replaces the `ragas-eval` block in
+   `docs/evaluation.md` (the retrieval block and hand-written prose are untouched).
 
 Why the "deprecated" ragas API
 -------------------------------
@@ -53,7 +54,6 @@ meaning the metric name implies. So: no `OPENAI_API_KEY` -> this script explains
 to set and exits(1). It never fabricates or substitutes scores.
 """
 
-import json
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -64,8 +64,11 @@ from pydantic import BaseModel, SecretStr
 from app.analysis.llm import ReportLLM, default_report_llm
 from app.analysis.report_generator import generate_report
 from app.core.config import settings
+from app.evaluation.cases import CORPUS_PATH as FIXTURE_PATH
+from app.evaluation.cases import EVAL_CASES, EvalCase, load_corpus
+from app.evaluation.docs_block import replace_block
 from app.graph.knowledge_graph import KnowledgeGraph
-from app.models.document import Document, SourceType
+from app.models.document import Document
 from app.pipeline import process_document
 from app.search.vector_store import ChromaVectorStore, VectorStore
 
@@ -74,8 +77,8 @@ JUDGE_MODEL = "gpt-4o-mini"  # same model OpenAIReportLLM uses, kept in sync del
 METRIC_NAMES = ["faithfulness", "answer_relevancy", "context_precision", "context_recall"]
 
 _SCRIPT_DIR = Path(__file__).resolve().parent
-FIXTURE_PATH = _SCRIPT_DIR / "fixtures" / "osint_eval_corpus.json"
 DOCS_OUTPUT_PATH = _SCRIPT_DIR.parents[1] / "docs" / "evaluation.md"
+BLOCK_NAME = "ragas-eval"
 
 _NO_KEY_MESSAGE = """
 No OPENAI_API_KEY set — cannot run the RAGAS evaluation.
@@ -103,13 +106,6 @@ Import error was: {error}
 """.strip()
 
 
-class EvalCase(BaseModel):
-    """One (question, ground_truth) pair for the eval dataset."""
-
-    question: str
-    ground_truth: str
-
-
 class RagasRow(BaseModel):
     """One assembled row in the ragas v1 dataset schema."""
 
@@ -117,103 +113,6 @@ class RagasRow(BaseModel):
     contexts: list[str]
     answer: str
     ground_truth: str
-
-
-# Grounded in scripts/fixtures/osint_eval_corpus.json — six fictional OSINT reports
-# covering a procurement contract, a maritime AIS anomaly, a personnel move, a cyber
-# intrusion, satellite imagery, and a product launch, all threaded through the same
-# fictional "Kestrel-VI" program so retrieval has real cross-document signal to find.
-EVAL_CASES: list[EvalCase] = [
-    EvalCase(
-        question=(
-            "What system did Arcbridge Defense Systems agree to supply to Task Force "
-            "Halcyon, and what was the contract worth?"
-        ),
-        ground_truth=(
-            "Arcbridge Defense Systems agreed to supply the Kestrel-VI loitering "
-            "munition system to Task Force Halcyon under a $42 million contract "
-            "announced on 14 March 2026."
-        ),
-    ),
-    EvalCase(
-        question=(
-            "When is the first batch of Kestrel-VI units due for delivery, and how "
-            "many units does it include?"
-        ),
-        ground_truth=(
-            "The first batch of 300 Kestrel-VI units is scheduled for delivery in September 2026."
-        ),
-    ),
-    EvalCase(
-        question=(
-            "What unusual behavior did the MV Solen Pathfinder show near the Port of "
-            "Veyra, and what do analysts believe it indicates?"
-        ),
-        ground_truth=(
-            "On 2 April 2026 the MV Solen Pathfinder disabled its AIS transponder for "
-            "eleven hours about 40 nautical miles off the Port of Veyra; analysts "
-            "assess with low-to-medium confidence this is consistent with transferring "
-            "components for the Kestrel-VI program."
-        ),
-    ),
-    EvalCase(
-        question=(
-            "Who is Solen Robotics' new Chief Technology Officer, and where did she "
-            "previously work?"
-        ),
-        ground_truth=(
-            "Elena Voss became Solen Robotics' Chief Technology Officer effective "
-            "1 May 2026; she previously led the autonomous-systems division at "
-            "Arcbridge Defense Systems for six years."
-        ),
-    ),
-    EvalCase(
-        question=(
-            "What happened during the intrusion attempt at Draymoor Naval Base, and "
-            "which systems were targeted?"
-        ),
-        ground_truth=(
-            "On 19 April 2026, Draymoor Naval Base's security team detected and "
-            "contained an intrusion attempt attributed with medium confidence to the "
-            "group GreyTide; it targeted logistics scheduling systems, not classified "
-            "networks, and no operational data was confirmed exfiltrated."
-        ),
-    ),
-    EvalCase(
-        question=(
-            "What changes does satellite imagery show at the Northbay Logistics Hub "
-            "between March and April 2026?"
-        ),
-        ground_truth=(
-            "Between the 3 March and 27 April 2026 satellite passes, two new "
-            "hangar-sized structures were completed at the Northbay Logistics Hub and "
-            "vehicle density in the eastern storage yard roughly doubled, consistent "
-            "with expanding storage capacity for the Kestrel-VI program."
-        ),
-    ),
-    EvalCase(
-        question=(
-            "What new product did Arcbridge Defense Systems unveil at the Veyra "
-            "Defense Expo, and who is the launch customer?"
-        ),
-        ground_truth=(
-            "Arcbridge Defense Systems unveiled the Aegis Bramble counter-drone "
-            "system at the Veyra Defense Expo on 9 May 2026, with Task Force Halcyon "
-            "listed as the launch customer."
-        ),
-    ),
-    EvalCase(
-        question=(
-            "Which organizations are connected to the Kestrel-VI program across these reports?"
-        ),
-        ground_truth=(
-            "Arcbridge Defense Systems (manufacturer), Task Force Halcyon "
-            "(customer/operator), Kestrel Maritime Group (vessel operator possibly "
-            "transporting components), and the Northbay Logistics Hub (expanding "
-            "storage capacity) are all connected to the Kestrel-VI program."
-        ),
-    ),
-]
 
 
 def _require_openai_key() -> str:
@@ -224,22 +123,6 @@ def _require_openai_key() -> str:
         raise SystemExit(1)
 
     return settings.openai_api_key
-
-
-def load_corpus(path: Path) -> list[Document]:
-    """Load the fixture OSINT corpus and wrap each entry as a `Document`."""
-
-    raw: list[dict[str, str]] = json.loads(path.read_text(encoding="utf-8"))
-
-    return [
-        Document(
-            source_type=SourceType.TEXT,
-            source_uri=item["source_uri"],
-            title=item["title"],
-            raw_content=item["content"],
-        )
-        for item in raw
-    ]
 
 
 def ingest_corpus(docs: list[Document], graph: KnowledgeGraph, store: VectorStore) -> None:
@@ -273,18 +156,17 @@ def render_markdown(result: Any, rows: list[RagasRow], corpus_size: int) -> str:
     df = result.to_pandas()
     generated_at = datetime.now(UTC).isoformat(timespec="seconds")
 
+    # Only the generated results: methodology and caveats are hand-written prose in
+    # docs/evaluation.md around the `ragas-eval` block and survive every regeneration.
     lines = [
-        "# RAGAS Evaluation Results",
-        "",
         f"Generated: {generated_at}",
         "",
         f"- Judge model: `{JUDGE_MODEL}` (OpenAI, via ragas)",
         f"- Report LLM under test: `OpenAIReportLLM` (`{JUDGE_MODEL}`)",
         f"- Eval set: {len(rows)} questions over a {corpus_size}-document fixture OSINT "
         "corpus (`backend/scripts/fixtures/osint_eval_corpus.json`)",
-        "- Harness: `backend/scripts/eval_ragas.py`",
         "",
-        "## Aggregate scores",
+        "### Aggregate scores",
         "",
         "| Metric | Mean score |",
         "|---|---|",
@@ -296,7 +178,7 @@ def render_markdown(result: Any, rows: list[RagasRow], corpus_size: int) -> str:
 
     lines += [
         "",
-        "## Per-question scores",
+        "### Per-question scores",
         "",
         "| # | Question | " + " | ".join(METRIC_NAMES) + " |",
         "|---|---|" + "---|" * len(METRIC_NAMES),
@@ -307,24 +189,6 @@ def render_markdown(result: Any, rows: list[RagasRow], corpus_size: int) -> str:
         question_short = question if len(question) <= 90 else question[:87] + "..."
         scores = " | ".join(f"{float(getattr(row, name)):.3f}" for name in METRIC_NAMES)
         lines.append(f"| {i} | {question_short} | {scores} |")
-
-    lines += [
-        "",
-        "## Methodology",
-        "",
-        "1. The fixture corpus is ingested through the real `app.pipeline.process_document` "
-        "into a throwaway ChromaDB directory (deleted after the run).",
-        "2. For each question, `VectorStore.query` retrieves the top "
-        f"{TOP_K} chunks and `app.analysis.report_generator.generate_report` writes a "
-        "cited report using the real `OpenAIReportLLM` — the offline stub is never used "
-        "for an evaluation run.",
-        "3. Rows are assembled into the ragas v1 schema (`question`, `contexts`, "
-        "`answer`, `ground_truth`) and scored with `ragas.evaluate` using "
-        "`faithfulness`, `answer_relevancy`, `context_precision`, `context_recall`.",
-        "4. Regenerate with `uv run python scripts/eval_ragas.py` "
-        "(requires `OPENAI_API_KEY` and `uv sync --extra dev`).",
-        "",
-    ]
 
     return "\n".join(lines)
 
@@ -386,8 +250,9 @@ def main() -> None:
     print()
     print(markdown)
 
-    DOCS_OUTPUT_PATH.write_text(markdown, encoding="utf-8")
-    print(f"Results written to {DOCS_OUTPUT_PATH}")
+    current = DOCS_OUTPUT_PATH.read_text(encoding="utf-8")
+    DOCS_OUTPUT_PATH.write_text(replace_block(current, BLOCK_NAME, markdown), encoding="utf-8")
+    print(f"RAGAS block updated in {DOCS_OUTPUT_PATH}")
 
 
 if __name__ == "__main__":
